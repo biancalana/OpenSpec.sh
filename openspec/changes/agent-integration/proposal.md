@@ -1,17 +1,17 @@
-# AI Tool Integration: Crush and GitHub Copilot for OpenSpec.sh
+# Agents Integration: Crush and GitHub Copilot for OpenSpec.sh
 
 ## Summary
-Implement AI tool integration and slash command generation for Crush and GitHub Copilot in the POSIX bash implementation of OpenSpec, enabling seamless integration with these two popular AI assistants while maintaining compatibility with the Node.js version's file structure and conventions.
+Implement agents integration and slash command generation for Crush and GitHub Copilot in the POSIX bash implementation of OpenSpec, enabling seamless integration with these two popular agent code assistants while maintaining compatibility with the Node.js version's file structure and conventions.
 
 ## Problem Statement
-The current POSIX implementation lacks AI integration features available in the Node.js version, limiting its utility for teams that use Crush and GitHub Copilot in their development workflow. Users need:
-- Native slash commands for these AI tools
+The current POSIX implementation lacks agents integration features available in the Node.js version, limiting its utility for teams that use Crush and GitHub Copilot in their development workflow. Users need:
+- Native slash commands for these agents
 - Proper configuration files in the expected locations
 - Compatibility with existing OpenSpec workflows
 - Same directory structure and file formats as the Node.js version
 
 ## Proposed Solution
-Implement focused AI tool integration for Crush and GitHub Copilot:
+Implement focused agents integration for Crush and GitHub Copilot:
 
 1. **Crush Integration**
    - Generate `.crush/commands/openspec/` directory structure
@@ -24,7 +24,7 @@ Implement focused AI tool integration for Crush and GitHub Copilot:
    - Follow Copilot's prompt format conventions
 
 3. **Template System**
-   - Create template files for each AI tool
+   - Create template files for each agent
    - Generate configuration files using POSIX shell utilities
    - Maintain compatibility with Node.js version output
 
@@ -43,8 +43,8 @@ Generate three prompts in `.github/prompts/`:
 - `openspec-archive` - Archive completed changes
 
 ### 3. New Commands
-- `openspec init [--tools <list>]` - Initialize with AI tool configuration
-- `openspec update` - Refresh AI tool configurations
+- `openspec init [--tools <list>]` - Initialize with agent configuration
+- `openspec update` - Refresh agent configurations
 
 ## Implementation Details
 
@@ -55,8 +55,8 @@ openspec/
 ├── changes/                    # Change proposals
 ├── AGENTS.md                   # AI instructions (managed)
 ├── project.md                  # Project context
-└── ai/                        # New AI integration directory
-    ├── tools/                  # AI tool configurators
+└── agents/                     # New agents integration directory
+    ├── tools/                  # agents configurators
     │   ├── crush.sh           # Crush integration
     │   └── github-copilot.sh  # GitHub Copilot integration
     ├── templates/              # Slash command templates
@@ -67,8 +67,8 @@ openspec/
 
 ### Technical Approach
 - Template-based file generation using shell parameter expansion
-- POSIX-compliant file operations for all AI tools
-- Simple detection scripts for identifying AI tools
+- POSIX-compliant file operations for all agents
+- Simple detection scripts for identifying agents
 - Compatibility with Node.js version output format
 - No external dependencies beyond standard Unix utilities
 
@@ -106,14 +106,14 @@ Generate a new OpenSpec change proposal with proper structure...
 ### Command Compatibility
 - Same command names and options where applicable
 - Identical output format for generated files
-- Compatible directory structure for AI tools
+- Compatible directory structure for agents
 - Same slash command naming conventions
 
 ## Testing Plan
 1. Verify Crush slash command generation matches Node.js output
 2. Test GitHub Copilot prompt generation matches Node.js output
 3. Validate directory structure compatibility
-4. Test `openspec init` with AI tool selection
+4. Test `openspec init` with agents selection
 5. Ensure POSIX compliance across different shells
 6. Verify backward compatibility with existing commands
 
@@ -126,7 +126,7 @@ Generate a new OpenSpec change proposal with proper structure...
 - Direct migration path from Node.js version
 
 ## Limitations
-- Basic AI tool detection (no runtime integration)
+- Basic agents detection (no runtime integration)
 - Template-based generation only (no dynamic prompts)
 - Manual tool selection vs interactive prompts
 - Simple template system vs advanced prompt engineering
@@ -137,3 +137,12 @@ Generate a new OpenSpec change proposal with proper structure...
 3. **P1**: Template system implementation
 4. **P1**: Tool selection in `openspec init`
 5. **P2**: AGENTS.md generation for these tools
+
+## File Structure
+```
+changes/agent-integration/    # This change proposal
+    proposal.md               # This file
+    tasks.md                  # Implementation tasks
+    specs/                    # Changes to OpenSpec specification
+        openspec-spec.md      # Delta for OpenSpec.sh configuration
+```
