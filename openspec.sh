@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
 # OpenSpec POSIX Bash Implementation
 # Minimal version for environments without Node.js
 
@@ -7,6 +8,9 @@ set -euo pipefail
 # Configuration
 readonly OPENSPEC_DIR="openspec"
 readonly VERSION="0.16.0"
+
+# AI integration directory
+readonly AGENTS_DIR="$(dirname "$0")/agents"
 
 # Colors (if supported)
 if [ -t 1 ] && command -v tput >/dev/null 2>&1; then
@@ -24,6 +28,15 @@ log_info() { echo -e "${BLUE}[INFO]${RESET} $*"; }
 log_success() { echo -e "${GREEN}[SUCCESS]${RESET} $*"; }
 log_warning() { echo -e "${YELLOW}[WARNING]${RESET} $*"; }
 log_error() { echo -e "${RED}[ERROR]${RESET} $*" >&2; }
+
+# Load AI integration utilities
+if [ -f "$AGENTS_DIR/registry.sh" ]; then
+    . "$AGENTS_DIR/registry.sh"
+fi
+
+if [ -f "$AGENTS_DIR/detection.sh" ]; then
+    . "$AGENTS_DIR/detection.sh"
+fi
 
 # Create directory structure
 create_structure() {
@@ -58,25 +71,8 @@ openspec_init() {
 <!-- Describe system architecture and key components -->
 EOF
 
-    # Create basic AGENTS.md
-    cat > "$target_path/AGENTS.md" << 'EOF'
-# OpenSpec Instructions
-
-This project uses OpenSpec for spec-driven development.
-
-## Key Directories
-- `openspec/specs/` - Current specifications (source of truth)
-- `openspec/changes/` - Change proposals and tasks
-- `openspec/project.md` - Project context and conventions
-
-## Workflow
-1. Create change proposals for new features
-2. Review and refine specifications
-3. Implement tasks based on approved specs
-4. Archive completed changes to update specs
-
-Use `openspec list` to see active changes.
-EOF
+    # Create AGENTS.md with AI tool integration
+    create_agents_md "$target_path" "$tools"
 
     # Create sample change template
     cat > "$target_path/$OPENSPEC_DIR/changes/TEMPLATE.md" << 'EOF'
@@ -93,11 +89,27 @@ EOF
 <!-- Technical decisions (optional) -->
 EOF
 
+    # Configure agents if specified
+    if [ -n "$tools" ] && [ "$tools" != "none" ]; then
+        local parsed_tools
+        parsed_tools=$(parse_tools_arg "$tools")
+        if [ -n "$parsed_tools" ]; then
+            log_info "Configuring agents: $parsed_tools"
+            # Store parsed_tools in a variable for configure_tools
+            local tools_to_configure="$parsed_tools"
+            configure_tools "$tools_to_configure" "$target_path"
+        fi
+    fi
+
     log_success "OpenSpec initialized successfully!"
     log_info "Next steps:"
     echo "  1. Edit openspec/project.md with your project context"
     echo "  2. Create change proposals in openspec/changes/"
     echo "  3. Run 'openspec list' to view changes"
+    
+    if [ -n "$tools" ] && [ "$tools" != "none" ]; then
+        echo "  4. Restart your AI assistant to load new slash commands"
+    fi
 }
 
 # List changes or specs
@@ -248,6 +260,117 @@ openspec_archive() {
     log_success "Change '$change_name' archived successfully"
 }
 
+# Create AGENTS.md with AI tool integration
+create_agents_md() {
+    local target_dir="$1"
+    local tools="$2"
+    
+    cat > "$target_dir/AGENTS.md" << 'EOF'
+# OpenSpec Instructions
+
+This project uses OpenSpec for spec-driven development.
+
+## Key Directories
+- \`openspec/specs/\` - Current specifications (source of truth)
+- \`openspec/changes/\` - Change proposals and tasks
+- \`openspec/project.md\` - Project context and conventions
+
+## Workflow
+1. Create change proposals for new features
+2. Review and refine specifications
+3. Implement tasks based on approved specs
+4. Archive completed changes to update specs
+
+Use \`openspec list\` to see active changes.
+EOF
+
+    # Add AI tool specific instructions
+    if [ -n "$tools" ] && [ "$tools" != "none" ]; then
+        echo "" >> "$target_dir/AGENTS.md"
+        echo "## AI Tool Integration" >> "$target_dir/AGENTS.md"
+        echo "" >> "$target_dir/AGENTS.md"
+        
+        case "$tools" in
+            "all")
+                echo "This project has been configured with the following AI tools:" >> "$target_dir/AGENTS.md"
+                for tool in crush github-copilot; do
+                    add_tool_instructions "$tool" "$target_dir"
+                done
+                ;;
+            "crush"|"github-copilot")
+                echo "This project has been configured with: $tools" >> "$target_dir/AGENTS.md"
+                add_tool_instructions "$tools" "$target_dir"
+                ;;
+            *)
+                # Parse comma-separated list
+                IFS=','
+                for tool in $tools; do
+                    tool=$(echo "$tool" | tr -d ' ')
+                    if [ -n "$tool" ]; then
+                        add_tool_instructions "$tool" "$target_dir"
+                    fi
+                done
+                ;;
+        esac
+    fi
+}
+
+# Add specific tool instructions to AGENTS.md
+add_tool_instructions() {
+    local tool="$1"
+    local target_dir="$2"
+    
+    case "$tool" in
+        "crush")
+            echo "" >> "$target_dir/AGENTS.md"
+            echo "### Crush" >> "$target_dir/AGENTS.md"
+            echo "Use the following slash commands:" >> "$target_dir/AGENTS.md"
+            echo "- \`/openspec-proposal\` - Create new OpenSpec changes" >> "$target_dir/AGENTS.md"
+            echo "- \`/openspec-apply\` - Implement approved changes" >> "$target_dir/AGENTS.md"
+            echo "- \`/openspec-archive\` - Archive completed changes" >> "$target_dir/AGENTS.md"
+            echo "" >> "$target_dir/AGENTS.md"
+            echo "These commands are located in \`.crush/commands/openspec/\`." >> "$target_dir/AGENTS.md"
+            ;;
+        "github-copilot")
+            echo "" >> "$target_dir/AGENTS.md"
+            echo "### GitHub Copilot" >> "$target_dir/AGENTS.md"
+            echo "Use the following prompts:" >> "$target_dir/AGENTS.md"
+            echo "- \`@openspec-proposal\` - Create new OpenSpec changes" >> "$target_dir/AGENTS.md"
+            echo "- \`@openspec-apply\` - Implement approved changes" >> "$target_dir/AGENTS.md"
+            echo "- \`@openspec-archive\` - Archive completed changes" >> "$target_dir/AGENTS.md"
+            echo "" >> "$target_dir/AGENTS.md"
+            echo "These prompts are located in \`.github/prompts/\`." >> "$target_dir/AGENTS.md"
+            ;;
+    esac
+}
+
+# Update AI tool configurations
+openspec_update() {
+    local target_path="${1:-.}"
+    
+    if [ ! -d "$target_path/$OPENSPEC_DIR" ]; then
+        log_error "OpenSpec not initialized in $target_path"
+        return 1
+    fi
+    
+    log_info "Updating AI tool configurations..."
+    
+    # Detect available tools
+    local detected_tools
+    if command -v detect_available_tools >/dev/null 2>&1; then
+        detected_tools=$(detect_available_tools "$target_path")
+    fi
+    
+    if [ -n "$detected_tools" ]; then
+        log_info "Reconfiguring detected tools: $detected_tools"
+        configure_tools "$detected_tools" "$target_path"
+    else
+        log_warning "No AI tool detection available. Use 'openspec init --tools <list>' to configure manually."
+    fi
+    
+    log_success "AI tool configurations updated"
+}
+
 # Show help
 openspec_help() {
     cat << EOF
@@ -257,19 +380,24 @@ USAGE:
     openspec <command> [options]
 
 COMMANDS:
-    init [path]         Initialize OpenSpec in project
+    init [path] [tools] Initialize OpenSpec in project
+                        tools: comma-separated list (crush, github-copilot, all, none)
     list [mode]         List changes (default) or specs (use --specs)
     validate <name>     Validate a change or spec
     archive <name>      Archive a completed change
+    update [path]       Update AI tool configurations
     help                Show this help message
 
 EXAMPLES:
     openspec init                    # Initialize in current directory
     openspec init my-project         # Initialize in subdirectory
+    openspec init . crush,github-copilot  # Initialize with AI tools
+    openspec init . all             # Initialize with all AI tools
     openspec list                    # List active changes
     openspec list --specs            # List specifications
     openspec validate my-feature     # Validate change
     openspec archive my-feature      # Archive change
+    openspec update                 # Update AI tool configurations
 
 For full functionality, use the Node.js version:
     npm install -g @fission-ai/openspec
@@ -281,6 +409,9 @@ main() {
     case "${1:-help}" in
         "init")
             openspec_init "${2:-.}" "${3:-none}"
+            ;;
+        "update")
+            openspec_update "${2:-.}"
             ;;
         "list")
             if [ "${2:-}" = "--specs" ]; then
